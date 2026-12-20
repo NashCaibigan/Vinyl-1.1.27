@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08193a">
+<title>Now playing</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230a0e17'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%234a86d9'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    /* ========== EDIT COLORS HERE ========== */
+    --bg:        #08193a;  /* page background */
+    --bg-glow:   #14346b;  /* soft light behind the record */
+    --vinyl:     #0a0e17;  /* record surface */
+    --groove:    #131b2b;  /* groove lines */
+    --label:     #4a86d9;  /* center label color */
+    --label-ink: #eef5ff;  /* text on the label */
+    --arm:       #b9c8de;  /* tonearm metal */
+    --base:      #27406b;  /* tonearm base */
+    --ui:        #cfe0f7;  /* button and focus ring */
+    /* ====================================== */
+
+    --s: min(92vw, 64vh, 640px); /* size of the player */
+  }
+
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+
+  body {
+    background: radial-gradient(60% 60% at 45% 48%, var(--bg-glow), var(--bg) 72%);
+    color: var(--ui);
+    font-family: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    display: grid;
+    place-items: center;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    overflow: hidden;
+  }
+
+  main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(8px, 2vh, 18px);
+  }
+
+  .stage { position: relative; width: var(--s); height: var(--s); }
+
+  /* ---- Record ---- */
+  .record {
+    position: absolute;
+    left: 2%; top: 9%;
+    width: 82%; height: 82%;
+    border: 0; padding: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .record:focus-visible { outline: 2px solid var(--ui); outline-offset: 6px; }
+
+  .disc {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    background:
+      /* gaps between tracks */
+      radial-gradient(circle closest-side, transparent 0 64%, rgba(0,0,0,.6) 64% 65.2%, transparent 65.2% 78%, rgba(0,0,0,.6) 78% 79%, transparent 79%),
+      /* grooves */
+      repeating-radial-gradient(circle closest-side at 50% 50%, var(--vinyl) 0 1.5px, var(--groove) 1.5px 2.6px);
+    box-shadow:
+      0 28px 60px rgba(0,0,0,.55),
+      inset 0 0 0 1px rgba(160,200,255,.08);
+    will-change: transform;
+  }
+
+  /* light reflection: stays still while the record spins */
+  .sheen {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    pointer-events: none;
+    background: conic-gradient(from 25deg,
+      transparent 0 8%,
+      rgba(150,190,255,.20) 13%,
+      transparent 19% 52%,
+      rgba(150,190,255,.14) 62%,
+      transparent 68%);
+  }
+
+  .label { position: absolute; left: 33%; top: 33%; width: 34%; height: 34%; }
+  .label svg { display: block; width: 100%; height: 100%; }
+  .l-bg   { fill: var(--label); }
+  .l-ring { fill: none; stroke: var(--label-ink); stroke-opacity: .35; stroke-width: 1; }
+  .l-ink  { fill: var(--label-ink); }
+  .l-tick { stroke: var(--label-ink); stroke-opacity: .6; stroke-width: 2; stroke-linecap: round; }
+  .l-hole { fill: var(--bg); }
+  .l-title { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-size: 22px; letter-spacing: .06em; }
+  .l-sub   { font-family: 'Instrument Sans', system-ui, sans-serif; font-weight: 500; font-size: 10.5px; letter-spacing: .04em; }
+
+  /* ---- Tonearm ---- */
+  .arm-svg {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .arm { filter: drop-shadow(3px 6px 4px rgba(0,0,0,.55)); }
+  .a-metal { fill: var(--arm); }
+  .a-base  { fill: var(--base); }
+
+  /* ---- Controls ---- */
+  .controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .play {
+    width: 64px; height: 64px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    border: 1px solid rgba(207,224,247,.45);
+    background: rgba(207,224,247,.08);
+    cursor: pointer;
+    transition: background .2s, border-color .2s, transform .15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .play:hover { background: rgba(207,224,247,.16); border-color: rgba(207,224,247,.75); }
+  .play:active { transform: scale(.95); }
+  .play:focus-visible { outline: 2px solid var(--ui); outline-offset: 4px; }
+  .play:disabled { opacity: .5; cursor: default; }
+  .play svg { width: 26px; height: 26px; fill: var(--ui); }
+  .play .i-pause { display: none; }
+  .play.playing .i-play  { display: none; }
+  .play.playing .i-pause { display: block; }
+
+  .song-title {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: clamp(26px, 5vh, 36px);
+    line-height: 1.1;
+    color: var(--label-ink);
+    text-align: center;
+    max-width: 90vw;
+    transition: opacity .15s;
+  }
+  .song-title.swap { opacity: 0; }
+
+  .song-artist {
+    margin-top: -4px;
+    font-family: 'Instrument Sans', system-ui, sans-serif;
+    font-weight: 500;
+    font-size: clamp(13px, 2.1vh, 16px);
+    letter-spacing: .03em;
+    color: var(--ui);
+    opacity: .7;
+    text-align: center;
+    max-width: 90vw;
+  }
+
+  .transport {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .skip {
+    width: 46px; height: 46px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    border: 1px solid rgba(207,224,247,.3);
+    background: transparent;
+    cursor: pointer;
+    transition: background .2s, border-color .2s, transform .15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .skip:hover { background: rgba(207,224,247,.12); border-color: rgba(207,224,247,.6); }
+  .skip:active { transform: scale(.93); }
+  .skip:focus-visible { outline: 2px solid var(--ui); outline-offset: 4px; }
+  .skip:disabled { opacity: .35; cursor: default; }
+  .skip:disabled:hover { background: transparent; border-color: rgba(207,224,247,.3); }
+  .skip svg { width: 20px; height: 20px; fill: var(--ui); }
+
+  .status {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: .02em;
+    color: var(--ui);
+    opacity: .75;
+    min-height: 1.2em;
+  }
+</style>
+</head>
+
+<body>
+<main>
+  <div class="stage">
+
+    <button class="record" id="record" type="button" aria-label="Play or pause the record">
+      <div class="disc" id="disc">
+        <div class="label">
+          <!-- ========== EDIT LABEL TEXT HERE ========== -->
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <defs>
+              <path id="arcTop" d="M 28,100 A 72,72 0 0,1 172,100"/>
+              <path id="arcBot" d="M 22,100 A 78,78 0 0,0 178,100"/>
+            </defs>
+            <circle class="l-bg" cx="100" cy="100" r="100"/>
+            <circle class="l-ring" cx="100" cy="100" r="92"/>
+            <text class="l-ink l-title" text-anchor="middle">
+              <textPath href="#arcTop" startOffset="50%">01.02.27</textPath>
+            </text>
+            <text class="l-ink l-sub" text-anchor="middle">
+              <textPath href="#arcBot" startOffset="50%">a message for you</textPath>
+            </text>
+            <circle class="l-ring" cx="100" cy="100" r="12"/>
+            <circle class="l-hole" cx="100" cy="100" r="4.5"/>
+          </svg>
+          <!-- ========================================== -->
+        </div>
+      </div>
+      <div class="sheen"></div>
+    </button>
+
+    <svg class="arm-svg" viewBox="0 0 100 100" aria-hidden="true">
+      <defs>
+        <!-- cylinder shading: dark edge, bright highlight, soft falloff -->
+        <linearGradient id="gShade" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0"   stop-color="#000" stop-opacity=".55"/>
+          <stop offset=".3"  stop-color="#fff" stop-opacity=".65"/>
+          <stop offset=".55" stop-color="#fff" stop-opacity="0"/>
+          <stop offset=".82" stop-color="#000" stop-opacity=".25"/>
+          <stop offset="1"   stop-color="#000" stop-opacity=".6"/>
+        </linearGradient>
+        <!-- dome shading for round parts -->
+        <radialGradient id="gDome" cx=".35" cy=".3" r=".85">
+          <stop offset="0"   stop-color="#fff" stop-opacity=".55"/>
+          <stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+          <stop offset="1"   stop-color="#000" stop-opacity=".6"/>
+        </radialGradient>
+        <filter id="soft" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="1.3"/>
+        </filter>
+      </defs>
+
+      <!-- fixed base (does not rotate) -->
+      <circle cx="92.5" cy="14.5" r="8.6" fill="#000" opacity=".55" filter="url(#soft)"/>
+      <circle class="a-base" cx="90" cy="10" r="8.4"/>
+      <circle cx="90" cy="10" r="8.4" fill="url(#gDome)"/>
+      <circle cx="90" cy="10" r="8.4" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width=".4"/>
+      <circle cx="90" cy="10" r="5.9" fill="none" stroke="#000" stroke-opacity=".5" stroke-width=".5"/>
+      <circle cx="90" cy="10" r="5.4" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width=".3"/>
+
+      <!-- rotating arm -->
+      <g class="arm" id="arm" transform="rotate(-3 90 10)">
+        <!-- counterweight -->
+        <rect class="a-metal" x="89.3" y="2" width="1.4" height="8.5"/>
+        <rect class="a-metal" x="87.2" y="-3.2" width="5.6" height="7" rx="1.2"/>
+        <rect x="87.2" y="-3.2" width="5.6" height="7" rx="1.2" fill="url(#gShade)"/>
+        <rect x="87.2" y="-.6" width="5.6" height=".5" fill="#000" opacity=".4"/>
+        <rect x="87.2" y="1.4" width="5.6" height=".5" fill="#000" opacity=".4"/>
+
+        <!-- main tube -->
+        <rect class="a-metal" x="89.15" y="10" width="1.7" height="48"/>
+        <rect x="89.15" y="10" width="1.7" height="48" fill="url(#gShade)"/>
+
+        <!-- pivot hub -->
+        <circle class="a-metal" cx="90" cy="10" r="4"/>
+        <circle cx="90" cy="10" r="4" fill="url(#gDome)"/>
+        <circle cx="90" cy="10" r="1.3" fill="#000" opacity=".55"/>
+        <circle cx="89.7" cy="9.7" r=".5" fill="#fff" opacity=".7"/>
+
+        <!-- elbow joint -->
+        <circle class="a-metal" cx="90" cy="58" r="1.6"/>
+        <circle cx="90" cy="58" r="1.6" fill="url(#gDome)"/>
+
+        <!-- angled head section -->
+        <g transform="translate(90 58) rotate(10)">
+          <rect class="a-metal" x="-.85" y="0" width="1.7" height="7.5"/>
+          <rect x="-.85" y="0" width="1.7" height="7.5" fill="url(#gShade)"/>
+
+          <!-- finger lift -->
+          <rect class="a-metal" x="1.8" y="8.3" width="4.4" height="1" rx=".5" transform="rotate(-18 1.8 8.8)"/>
+
+          <!-- headshell -->
+          <rect class="a-metal" x="-2.8" y="7.2" width="5.6" height="6.2" rx="1.2"/>
+          <rect x="-2.8" y="7.2" width="5.6" height="6.2" rx="1.2" fill="url(#gShade)"/>
+
+          <!-- cartridge -->
+          <rect x="-2.1" y="13.2" width="4.2" height="4.2" rx=".7" fill="#0e1829"/>
+          <rect x="-2.1" y="13.2" width="4.2" height=".9" fill="var(--label)"/>
+          <rect x="-2.1" y="13.2" width="1.2" height="4.2" rx=".6" fill="#fff" opacity=".12"/>
+
+          <!-- stylus -->
+          <line x1="0" y1="17.3" x2="0" y2="19" stroke="#e8f0ff" stroke-width=".5" stroke-linecap="round"/>
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <div class="controls">
+    <!-- ========== EDIT SONG TITLE HERE ========== -->
+    <h1 class="song-title" id="title">Maybe</h1>
+    <!-- ========================================== -->
+    <!-- ========== EDIT CREATOR NAME HERE ========== -->
+    <p class="song-artist">Artist name goes here</p>
+    <!-- ============================================ -->
+    <div class="transport">
+    <button class="skip" id="prev" type="button" aria-label="Previous">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 5.5h2v13H6z"/>
+        <path d="M19 6.2v11.6a.8.8 0 0 1-1.25.66L9.9 12.66a.8.8 0 0 1 0-1.32l7.85-5.8A.8.8 0 0 1 19 6.2z"/>
+      </svg>
+    </button>
+    <button class="play" id="play" type="button" aria-label="Play">
+      <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/>
+      </svg>
+      <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="6.3" y="5" width="4" height="14" rx="1.3"/>
+        <rect x="13.7" y="5" width="4" height="14" rx="1.3"/>
+      </svg>
+    </button>
+    <button class="skip" id="next" type="button" aria-label="Next">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M16 5.5h2v13h-2z"/>
+        <path d="M5 6.2v11.6a.8.8 0 0 0 1.25.66l7.85-5.8a.8.8 0 0 0 0-1.32L6.25 5.54A.8.8 0 0 0 5 6.2z"/>
+      </svg>
+    </button>
+    </div>
+    <p class="status" id="status" aria-live="polite">Tap to play</p>
+  </div>
+</main>
+
+<!-- ========== EDIT AUDIO FILE NAME HERE ==========
+     Put your MP3 in the same folder as this file and match the name below.
+     Add the word "loop" inside the tag if you want it to repeat. -->
+<audio id="audio" src="song.mp3" preload="auto"></audio>
+
+<script>
+(function () {
+  var audio   = document.getElementById('audio');
+  var disc    = document.getElementById('disc');
+  var arm     = document.getElementById('arm');
+  var record  = document.getElementById('record');
+  var btn     = document.getElementById('play');
+  var prevBtn = document.getElementById('prev');
+  var nextBtn = document.getElementById('next');
+  var status  = document.getElementById('status');
+  var titleEl = document.getElementById('title');
+
+  // ========== EDIT TITLES HERE ==========
+  // The first one shows at the start. Next moves forward in this list,
+  // Previous moves back. Add more lines (separated by commas) for more steps.
+  var titles = [
+    'Maybe',
+    'Maybe its you'
+  ];
+  // ======================================
+
+  var titleIndex = 0;
+
+  var REST = -3;         // arm angle when parked
+  var START = 18;        // arm angle at the outer groove
+  var END = 29;          // arm angle at the inner groove
+  var SPIN = 200;        // degrees per second (33 1/3 rpm)
+
+  var angle = 0, speed = 0, armAngle = REST, last = performance.now();
+
+  function frame(now) {
+    var dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+
+    var playing = !audio.paused && !audio.ended;
+    var progress = audio.duration ? audio.currentTime / audio.duration : 0;
+
+    var armTarget = playing ? START + (END - START) * progress : REST;
+    armAngle += (armTarget - armAngle) * Math.min(1, dt * 3);
+
+    var spinTarget = (playing && armAngle > START - 4) ? SPIN : 0;
+    speed += (spinTarget - speed) * Math.min(1, dt * 1.8);
+    if (spinTarget === 0 && speed < 0.2) speed = 0;
+
+    angle = (angle + speed * dt) % 360;
+    disc.style.transform = 'rotate(' + angle.toFixed(2) + 'deg)';
+    arm.setAttribute('transform', 'rotate(' + armAngle.toFixed(2) + ' 90 10)');
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  function setState() {
+    var playing = !audio.paused;
+    btn.classList.toggle('playing', playing);
+    btn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    if (playing) status.textContent = 'Playing';
+    else status.textContent = (audio.currentTime > 0 && !audio.ended) ? 'Paused' : 'Tap to play';
+  }
+
+  function showMissing() {
+    status.textContent = 'Audio not found';
+    btn.disabled = true;
+  }
+
+  function tryPlay() {
+    var p = audio.play();
+    if (p && p.catch) p.catch(function () { setState(); });
+  }
+
+  function toggle() {
+    if (audio.paused) tryPlay();
+    else audio.pause();
+  }
+
+  function setTitle(i, animate) {
+    titleIndex = Math.max(0, Math.min(titles.length - 1, i));
+    prevBtn.disabled = titleIndex === 0;
+    nextBtn.disabled = titleIndex === titles.length - 1;
+    if (!animate) {
+      titleEl.textContent = titles[titleIndex];
+      return;
+    }
+    titleEl.classList.add('swap');
+    setTimeout(function () {
+      titleEl.textContent = titles[titleIndex];
+      titleEl.classList.remove('swap');
+    }, 150);
+  }
+
+  record.addEventListener('click', toggle);
+  btn.addEventListener('click', toggle);
+  prevBtn.addEventListener('click', function () { setTitle(titleIndex - 1, true); });
+  nextBtn.addEventListener('click', function () { setTitle(titleIndex + 1, true); });
+
+  audio.addEventListener('play', setState);
+  audio.addEventListener('pause', setState);
+  audio.addEventListener('ended', function () { audio.currentTime = 0; setState(); });
+  audio.addEventListener('error', showMissing);
+
+  setTitle(0, false);
+  setState();
+})();
+</script>
+</body>
+</html>
