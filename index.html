@@ -50,14 +50,25 @@
   .stage { position: relative; width: var(--s); height: var(--s); }
 
   /* ---- Photos (behind the record, over the blue background) ---- */
+  /* 1 unit = 1% of the player size, so photos scale with the player */
+  :root { --u: calc(var(--s) / 100); --ctrl: 240px; }
+
   .photos {
     position: absolute; inset: 0;
     pointer-events: none;
   }
+  .photos-low {
+    position: absolute; left: 0; top: 0;
+    width: 100%; height: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
   .photo {
     position: absolute;
-    left: var(--x); top: var(--y);
-    width: var(--w);
+    display: block;
+    left: calc(var(--x) * var(--u));
+    top: calc(var(--y) * var(--u));
+    width: calc(var(--w) * var(--u));
     height: auto;
     transform: rotate(var(--r, 0deg));
     border-radius: 3px;
@@ -127,6 +138,9 @@
 
   /* ---- Controls ---- */
   .controls {
+    position: relative;
+    z-index: 2;
+    width: var(--s);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -137,7 +151,9 @@
     display: grid; place-items: center;
     border-radius: 50%;
     border: 1px solid rgba(207,224,247,.45);
-    background: rgba(207,224,247,.08);
+    background: rgba(8,25,58,.55);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     cursor: pointer;
     transition: background .2s, border-color .2s, transform .15s;
     -webkit-tap-highlight-color: transparent;
@@ -184,7 +200,9 @@
     display: grid; place-items: center;
     border-radius: 50%;
     border: 1px solid rgba(207,224,247,.3);
-    background: rgba(207,224,247,.06);
+    background: rgba(8,25,58,.5);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     cursor: pointer;
     z-index: 5;
     transition: background .2s, border-color .2s, transform .15s;
@@ -205,7 +223,9 @@
     display: grid; place-items: center;
     border-radius: 50%;
     border: 1px solid rgba(207,224,247,.3);
-    background: transparent;
+    background: rgba(8,25,58,.5);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     cursor: pointer;
     transition: background .2s, border-color .2s, transform .15s;
     -webkit-tap-highlight-color: transparent;
@@ -225,6 +245,39 @@
     opacity: .75;
     min-height: 1.2em;
   }
+
+  .song-title, .song-artist, .status {
+    text-shadow: 0 1px 8px rgba(5,15,35,.85), 0 0 2px rgba(5,15,35,.6);
+  }
+
+  /* ---- Laptop / wide screens: photos spread out across the sides ---- */
+  /* --lx / --ly = distance from the screen centre, --lw = size (all in % of screen height) */
+  @media (min-aspect-ratio: 4/3) {
+    :root { --s: min(92vw, calc(100vh - var(--ctrl)), 720px); }
+    .controls { z-index: auto; }
+    .photo {
+      position: fixed;
+      left: calc(50vw + clamp(-42vw, var(--lx) * 1vh, 42vw));
+      top: calc(50vh + var(--ly) * 1vh);
+      width: calc(var(--lw) * 1vh);
+      transform: translate(-50%, -50%) rotate(var(--lr, 0deg));
+    }
+    .song-title  { font-size: clamp(30px, 5.2vh, 46px); }
+    .song-artist { font-size: clamp(14px, 2.2vh, 18px); }
+  }
+
+  /* ---- Short wide screens (a phone held sideways): smaller controls so everything fits ---- */
+  @media (min-aspect-ratio: 4/3) and (max-height: 560px) {
+    :root { --ctrl: 170px; }
+    .controls { gap: 6px; }
+    .song-title  { font-size: clamp(22px, 5.4vh, 30px); }
+    .song-artist { font-size: 13px; margin-top: -6px; }
+    .play { width: 52px; height: 52px; }
+    .play svg { width: 22px; height: 22px; }
+    .skip { width: 40px; height: 40px; }
+    .transport { gap: 16px; }
+    .status { font-size: 12px; }
+  }
 </style>
 </head>
 
@@ -239,19 +292,17 @@
   <div class="stage">
 
     <!-- ========== PHOTOS BEHIND THE RECORD ==========
-         x / y = position inside the player (in %), w = size, r = tilt.
-         To add another photo, copy the <img> line and change the file name and numbers. -->
+         Phone / tablet: --x --y = position, --w = size (in % of the player), --r = tilt.
+         Laptop / wide screen: --lx --ly = position from the screen centre, --lw = size (in % of screen height), --lr = tilt.
+         To add another photo, copy an <img> line and change the file name and numbers. -->
     <div class="photos">
-      <img class="photo" src="photo1.jpg" alt="Photo 1" style="--x:18.3%; --y:-11.4%; --w:25.5%; --r:-2.4deg;">
-      <img class="photo" src="photo2.jpg" alt="Photo 2" style="--x:-2.7%; --y:-8.5%; --w:22.1%; --r:1.0deg;">
-      <img class="photo" src="photo3.jpg" alt="Photo 3" style="--x:73.0%; --y:-11.7%; --w:13.8%; --r:0.8deg;">
-      <img class="photo" src="photo4.jpg" alt="Photo 4" style="--x:57.4%; --y:83.1%; --w:18.7%; --r:1.9deg;">
-      <img class="photo" src="photo5.jpg" alt="Photo 5" style="--x:-1.7%; --y:70.3%; --w:15.6%; --r:-6.6deg;">
-      <img class="photo" src="photo6.jpg" alt="Photo 6" style="--x:-1.6%; --y:43.5%; --w:13.6%; --r:0.2deg;">
-      <img class="photo" src="photo7.jpg" alt="Photo 7" style="--x:87.6%; --y:79.3%; --w:12.4%; --r:-12.1deg;">
-      <img class="photo" src="photo8.jpg" alt="Photo 8" style="--x:-2.5%; --y:16.0%; --w:21.2%; --r:-0.5deg;">
-      <img class="photo" src="photo9.jpg" alt="Photo 9" style="--x:21.7%; --y:82.3%; --w:17.8%; --r:-11.2deg;">
-      <img class="photo" src="photo10.jpg" alt="Photo 10" style="--x:45.1%; --y:-8.3%; --w:19.6%; --r:3.7deg;">
+      <img class="photo" src="photo3.jpg" alt="Photo 3" decoding="async" style="--x:84.2; --y:17.8; --w:18.1; --r:1.9deg; --lx:43.6; --ly:6.2; --lw:16.9; --lr:-5.3deg;">
+      <img class="photo" src="photo4.jpg" alt="Photo 4" decoding="async" style="--x:54.3; --y:86.2; --w:19.3; --r:-7.7deg; --lx:-45.1; --ly:37.9; --lw:20.8; --lr:-3.5deg;">
+      <img class="photo" src="photo6.jpg" alt="Photo 6" decoding="async" style="--x:80.9; --y:69.6; --w:18.4; --r:-1.6deg; --lx:-45.3; --ly:12.5; --lw:17.7; --lr:9.5deg;">
+      <img class="photo" src="photo7.jpg" alt="Photo 7" decoding="async" style="--x:-1.6; --y:52.2; --w:16.7; --r:-3.4deg; --lx:43.8; --ly:32.9; --lw:14.3; --lr:-13.1deg;">
+      <img class="photo" src="photo8.jpg" alt="Photo 8" decoding="async" style="--x:5.1; --y:77.8; --w:28.7; --r:-6.2deg; --lx:-48.7; --ly:-22.2; --lw:29.4; --lr:-0.1deg;">
+      <img class="photo" src="photo9.jpg" alt="Photo 9" decoding="async" style="--x:5.6; --y:-0.8; --w:24.0; --r:-9.8deg; --lx:-63.2; --ly:-0.6; --lw:19.0; --lr:1.4deg;">
+      <img class="photo" src="photo10.jpg" alt="Photo 10" decoding="async" style="--x:48.5; --y:-12.3; --w:26.2; --r:3.4deg; --lx:65.2; --ly:-0.0; --lw:20.0; --lr:-3.8deg;">
     </div>
     <!-- ================================================ -->
 
@@ -358,6 +409,12 @@
   </div>
 
   <div class="controls">
+    <!-- Photos beside the title and buttons (same numbers as above) -->
+    <div class="photos-low">
+      <img class="photo" src="photo1.jpg" alt="Photo 1" decoding="async" style="--x:59.2; --y:24.8; --w:34.3; --r:-6.1deg; --lx:55.0; --ly:-27.5; --lw:35.8; --lr:-6.4deg;">
+      <img class="photo" src="photo2.jpg" alt="Photo 2" decoding="async" style="--x:-0.4; --y:15.0; --w:29.8; --r:2.3deg; --lx:63.7; --ly:22.8; --lw:24.5; --lr:-2.3deg;">
+      <img class="photo" src="photo5.jpg" alt="Photo 5" decoding="async" style="--x:79.9; --y:-3.9; --w:21.0; --r:-7.7deg; --lx:-65.8; --ly:27.4; --lw:20.5; --lr:2.5deg;">
+    </div>
     <!-- ========== EDIT SONG TITLE HERE ========== -->
     <h1 class="song-title" id="title">Maybe?</h1>
     <!-- ========================================== -->
