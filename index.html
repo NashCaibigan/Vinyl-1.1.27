@@ -75,6 +75,33 @@
     box-shadow: 0 10px 26px rgba(0,0,0,.45);
   }
 
+  /* ---- Hearts (above the photos, behind the record and the text) ---- */
+  .hearts {
+    position: absolute; inset: 0;
+    pointer-events: none;
+  }
+  .heart {
+    position: absolute;
+    display: block;
+    overflow: visible;
+    width: calc(var(--w) * var(--u));
+    height: calc(var(--w) * var(--u));
+    left: calc((var(--x) - var(--w) / 2) * var(--u));
+    top:  calc((var(--y) - var(--w) / 2) * var(--u));
+    transform: rotate(var(--hr, 0deg));
+    filter: drop-shadow(0 4px 5px rgba(0,0,0,.45));
+    animation: heart-float var(--fd, 7s) ease-in-out var(--fl, 0s) infinite;
+    will-change: transform;
+  }
+  .heart.l { display: none; }   /* laptop-only hearts */
+  @keyframes heart-float {
+    0%, 100% { transform: translateY(0) perspective(260px) rotateY(-18deg) rotateZ(var(--hr, 0deg)); }
+    50%      { transform: translateY(-7px) perspective(260px) rotateY(18deg) rotateZ(calc(var(--hr, 0deg) + 6deg)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .heart { animation: none; }
+  }
+
   /* ---- Record ---- */
   .record {
     position: absolute;
@@ -262,8 +289,22 @@
       width: calc(var(--lw) * 1vh);
       transform: translate(-50%, -50%) rotate(var(--lr, 0deg));
     }
+    .heart.p { display: none; }
+    .heart.l {
+      display: block;
+      position: fixed;
+      width: calc(var(--lw) * 1vh);
+      height: calc(var(--lw) * 1vh);
+      left: calc(50vw + clamp(-47vw, var(--lx) * 1vh, 47vw) - var(--lw) * 0.5vh);
+      top: calc(50vh + var(--ly) * 1vh - var(--lw) * 0.5vh);
+    }
     .song-title  { font-size: clamp(30px, 5.2vh, 46px); }
     .song-artist { font-size: clamp(14px, 2.2vh, 18px); }
+  }
+
+  /* ---- Squarer windows (about 4:3): the photos squeeze closer, so the laptop hearts are left out ---- */
+  @media (min-aspect-ratio: 4/3) and (max-aspect-ratio: 31/20) {
+    .heart.l { display: none; }
   }
 
   /* ---- Short wide screens (a phone held sideways): smaller controls so everything fits ---- */
@@ -282,6 +323,60 @@
 </head>
 
 <body>
+<!-- 3D heart shapes (used by the hearts around the photos) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <path id="h-shape" d="M50 91 C21 67 6 49 6 32 C6 18 17 8 29 8 C38 8 46 13 50 22 C54 13 62 8 71 8 C83 8 94 18 94 32 C94 49 79 67 50 91 Z"/>
+
+    <!-- body colours: light, middle and dark blue (from the palette) -->
+    <radialGradient id="hb-light" cx=".32" cy=".26" r=".95">
+      <stop offset="0" stop-color="#C7DEF6"/><stop offset=".5" stop-color="#79B3F2"/><stop offset="1" stop-color="#4086BA"/>
+    </radialGradient>
+    <radialGradient id="hb-mid" cx=".32" cy=".26" r=".95">
+      <stop offset="0" stop-color="#79B3F2"/><stop offset=".5" stop-color="#4086BA"/><stop offset="1" stop-color="#1D3A79"/>
+    </radialGradient>
+    <radialGradient id="hb-dark" cx=".32" cy=".26" r=".95">
+      <stop offset="0" stop-color="#4086BA"/><stop offset=".5" stop-color="#1D3A79"/><stop offset="1" stop-color="#061342"/>
+    </radialGradient>
+
+    <!-- shading near the lower edge makes the heart look round and puffy -->
+    <radialGradient id="h-shade" cx=".4" cy=".35" r=".78">
+      <stop offset=".55" stop-color="#061342" stop-opacity="0"/>
+      <stop offset="1" stop-color="#061342" stop-opacity=".55"/>
+    </radialGradient>
+
+    <filter id="h-blur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.2"/></filter>
+
+    <symbol id="h-light" viewBox="0 0 100 100">
+      <use href="#h-shape" fill="url(#hb-light)"/>
+      <use href="#h-shape" fill="url(#h-shade)"/>
+      <ellipse cx="55" cy="76" rx="17" ry="7" fill="#C7DEF6" opacity=".2" filter="url(#h-blur)"/>
+      <ellipse cx="29" cy="25" rx="15" ry="8" transform="rotate(-32 29 25)" fill="#fff" opacity=".8" filter="url(#h-blur)"/>
+      <ellipse cx="71" cy="24" rx="8" ry="4" transform="rotate(28 71 24)" fill="#fff" opacity=".35" filter="url(#h-blur)"/>
+      <circle cx="23" cy="20" r="3.2" fill="#fff" opacity=".95"/>
+      <use href="#h-shape" fill="none" stroke="#C7DEF6" stroke-opacity=".4" stroke-width=".8"/>
+    </symbol>
+    <symbol id="h-mid" viewBox="0 0 100 100">
+      <use href="#h-shape" fill="url(#hb-mid)"/>
+      <use href="#h-shape" fill="url(#h-shade)"/>
+      <ellipse cx="55" cy="76" rx="17" ry="7" fill="#79B3F2" opacity=".22" filter="url(#h-blur)"/>
+      <ellipse cx="29" cy="25" rx="15" ry="8" transform="rotate(-32 29 25)" fill="#fff" opacity=".7" filter="url(#h-blur)"/>
+      <ellipse cx="71" cy="24" rx="8" ry="4" transform="rotate(28 71 24)" fill="#fff" opacity=".3" filter="url(#h-blur)"/>
+      <circle cx="23" cy="20" r="3.2" fill="#fff" opacity=".9"/>
+      <use href="#h-shape" fill="none" stroke="#C7DEF6" stroke-opacity=".35" stroke-width=".8"/>
+    </symbol>
+    <symbol id="h-dark" viewBox="0 0 100 100">
+      <use href="#h-shape" fill="url(#hb-dark)"/>
+      <use href="#h-shape" fill="url(#h-shade)"/>
+      <ellipse cx="55" cy="76" rx="17" ry="7" fill="#4086BA" opacity=".25" filter="url(#h-blur)"/>
+      <ellipse cx="29" cy="25" rx="15" ry="8" transform="rotate(-32 29 25)" fill="#C7DEF6" opacity=".6" filter="url(#h-blur)"/>
+      <ellipse cx="71" cy="24" rx="8" ry="4" transform="rotate(28 71 24)" fill="#C7DEF6" opacity=".28" filter="url(#h-blur)"/>
+      <circle cx="23" cy="20" r="3" fill="#fff" opacity=".85"/>
+      <use href="#h-shape" fill="none" stroke="#79B3F2" stroke-opacity=".45" stroke-width=".8"/>
+    </symbol>
+  </defs>
+</svg>
+
 <button class="reset" id="reset" type="button" aria-label="Restart song from the beginning" title="Restart song">
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
@@ -303,6 +398,39 @@
       <img class="photo" src="photo8.jpg" alt="Photo 8" decoding="async" style="--x:5.1; --y:77.8; --w:28.7; --r:-6.2deg; --lx:-48.7; --ly:-22.2; --lw:29.4; --lr:-0.1deg;">
       <img class="photo" src="photo9.jpg" alt="Photo 9" decoding="async" style="--x:5.6; --y:-0.8; --w:24.0; --r:-9.8deg; --lx:-63.2; --ly:-0.6; --lw:19.0; --lr:1.4deg;">
       <img class="photo" src="photo10.jpg" alt="Photo 10" decoding="async" style="--x:48.5; --y:-12.3; --w:26.2; --r:3.4deg; --lx:65.2; --ly:-0.0; --lw:20.0; --lr:-3.8deg;">
+    </div>
+    <!-- ================================================ -->
+
+    <!-- ========== HEARTS (above the photos, behind the record) ==========
+         Phone: --x --y = centre of the heart, --w = size (in % of the player), --hr = tilt.
+         Laptop (class "l"): --lx --ly = centre from the screen middle, --lw = size (in % of screen height). -->
+    <div class="hearts">
+      <svg class="heart p" viewBox="0 0 100 100" aria-hidden="true" style="--x:43.9; --y:-4.7; --w:13.0; --hr:-11.6deg; --fd:6.4s; --fl:-8.0s;"><use href="#h-dark"/></svg>
+      <svg class="heart p" viewBox="0 0 100 100" aria-hidden="true" style="--x:76.7; --y:90.9; --w:10.0; --hr:-12.9deg; --fd:6.1s; --fl:-7.4s;"><use href="#h-dark"/></svg>
+      <svg class="heart p" viewBox="0 0 100 100" aria-hidden="true" style="--x:2.3; --y:82.1; --w:8.0; --hr:-21.9deg; --fd:8.6s; --fl:-6.6s;"><use href="#h-light"/></svg>
+      <svg class="heart p" viewBox="0 0 100 100" aria-hidden="true" style="--x:5.0; --y:19.4; --w:7.0; --hr:-1.3deg; --fd:8.4s; --fl:-7.0s;"><use href="#h-dark"/></svg>
+      <svg class="heart p" viewBox="0 0 100 100" aria-hidden="true" style="--x:40.0; --y:94.5; --w:15.0; --hr:13.8deg; --fd:7.2s; --fl:-5.8s;"><use href="#h-light"/></svg>
+      <svg class="heart p" viewBox="0 0 100 100" aria-hidden="true" style="--x:97.1; --y:48.1; --w:11.0; --hr:-2.7deg; --fd:9.2s; --fl:-7.0s;"><use href="#h-light"/></svg>
+      <svg class="heart p" viewBox="0 0 100 100" aria-hidden="true" style="--x:77.9; --y:-5.2; --w:9.0; --hr:-22.3deg; --fd:7.5s; --fl:-2.1s;"><use href="#h-light"/></svg>
+      <svg class="heart p" viewBox="0 0 100 100" aria-hidden="true" style="--x:3.2; --y:49.7; --w:7.0; --hr:-3.1deg; --fd:8.0s; --fl:-2.4s;"><use href="#h-mid"/></svg>
+      <svg class="heart l" viewBox="0 0 100 100" aria-hidden="true" style="--lx:-67.3; --ly:-15.5; --lw:9.0; --hr:9.5deg; --fd:6.8s; --fl:-4.3s;"><use href="#h-light"/></svg>
+      <svg class="heart l" viewBox="0 0 100 100" aria-hidden="true" style="--lx:-46.8; --ly:-38.1; --lw:8.0; --hr:3.3deg; --fd:8.4s; --fl:-1.7s;"><use href="#h-mid"/></svg>
+      <svg class="heart l" viewBox="0 0 100 100" aria-hidden="true" style="--lx:-65.6; --ly:43.9; --lw:8.0; --hr:-11.2deg; --fd:6.0s; --fl:-3.9s;"><use href="#h-mid"/></svg>
+      <svg class="heart l" viewBox="0 0 100 100" aria-hidden="true" style="--lx:-40.9; --ly:-3.6; --lw:6.5; --hr:23.5deg; --fd:5.9s; --fl:-6.4s;"><use href="#h-mid"/></svg>
+      <svg class="heart l" viewBox="0 0 100 100" aria-hidden="true" style="--lx:-60.6; --ly:11.9; --lw:6.5; --hr:19.1deg; --fd:5.6s; --fl:-3.4s;"><use href="#h-mid"/></svg>
+      <svg class="heart l" viewBox="0 0 100 100" aria-hidden="true" style="--lx:40.3; --ly:-8.3; --lw:5.5; --hr:17.9deg; --fd:5.7s; --fl:-4.9s;"><use href="#h-light"/></svg>
+      <svg class="heart l" viewBox="0 0 100 100" aria-hidden="true" style="--lx:63.1; --ly:35.9; --lw:5.5; --hr:-5.9deg; --fd:7.8s; --fl:-4.4s;"><use href="#h-mid"/></svg>
+      <svg class="heart l" viewBox="0 0 100 100" aria-hidden="true" style="--lx:66.1; --ly:-11.6; --lw:4.5; --hr:0.3deg; --fd:9.5s; --fl:-2.5s;"><use href="#h-dark"/></svg>
+      <svg class="heart l" viewBox="0 0 100 100" aria-hidden="true" style="--lx:69.2; --ly:-45.3; --lw:4.5; --hr:-18.8deg; --fd:7.6s; --fl:-7.6s;"><use href="#h-light"/></svg>
+      <svg class="heart l" viewBox="0 0 100 100" aria-hidden="true" style="--lx:66.5; --ly:10.4; --lw:4.0; --hr:-10.0deg; --fd:6.6s; --fl:-5.5s;"><use href="#h-mid"/></svg>
+      <svg class="heart l" viewBox="0 0 100 100" aria-hidden="true" style="--lx:-33.7; --ly:21.4; --lw:10.0; --hr:-8.9deg; --fd:9.3s; --fl:-7.2s;"><use href="#h-mid"/></svg>
+      <svg class="heart l" viewBox="0 0 100 100" aria-hidden="true" style="--lx:37.0; --ly:45.3; --lw:7.0; --hr:-5.9deg; --fd:9.0s; --fl:-3.1s;"><use href="#h-light"/></svg>
+      <svg class="heart l" viewBox="0 0 100 100" aria-hidden="true" style="--lx:46.9; --ly:-45.6; --lw:6.0; --hr:8.7deg; --fd:5.9s; --fl:-7.8s;"><use href="#h-mid"/></svg>
+      <svg class="heart l" viewBox="0 0 100 100" aria-hidden="true" style="--lx:40.2; --ly:20.5; --lw:5.0; --hr:-11.0deg; --fd:8.0s; --fl:-5.7s;"><use href="#h-mid"/></svg>
+      <svg class="heart l" viewBox="0 0 100 100" aria-hidden="true" style="--lx:-33.3; --ly:-22.4; --lw:4.5; --hr:-3.0deg; --fd:6.5s; --fl:-2.4s;"><use href="#h-mid"/></svg>
+      <svg class="heart l" viewBox="0 0 100 100" aria-hidden="true" style="--lx:-34.4; --ly:46.8; --lw:4.0; --hr:-23.5deg; --fd:7.2s; --fl:-4.6s;"><use href="#h-light"/></svg>
+      <svg class="heart l" viewBox="0 0 100 100" aria-hidden="true" style="--lx:12.5; --ly:-44.1; --lw:3.5; --hr:-5.9deg; --fd:7.9s; --fl:-1.1s;"><use href="#h-mid"/></svg>
+      <svg class="heart l" viewBox="0 0 100 100" aria-hidden="true" style="--lx:-20.1; --ly:-39.8; --lw:3.5; --hr:6.1deg; --fd:7.4s; --fl:-5.4s;"><use href="#h-mid"/></svg>
     </div>
     <!-- ================================================ -->
 
@@ -414,6 +542,13 @@
       <img class="photo" src="photo1.jpg" alt="Photo 1" decoding="async" style="--x:59.2; --y:24.8; --w:34.3; --r:-6.1deg; --lx:55.0; --ly:-27.5; --lw:35.8; --lr:-6.4deg;">
       <img class="photo" src="photo2.jpg" alt="Photo 2" decoding="async" style="--x:-0.4; --y:15.0; --w:29.8; --r:2.3deg; --lx:63.7; --ly:22.8; --lw:24.5; --lr:-2.3deg;">
       <img class="photo" src="photo5.jpg" alt="Photo 5" decoding="async" style="--x:79.9; --y:-3.9; --w:21.0; --r:-7.7deg; --lx:-65.8; --ly:27.4; --lw:20.5; --lr:2.5deg;">
+      <svg class="heart p" viewBox="0 0 100 100" aria-hidden="true" style="--x:11.9; --y:51.9; --w:17.0; --hr:4.4deg; --fd:6.0s; --fl:-7.3s;"><use href="#h-light"/></svg>
+      <svg class="heart p" viewBox="0 0 100 100" aria-hidden="true" style="--x:4.2; --y:3.7; --w:13.0; --hr:6.0deg; --fd:5.8s; --fl:-0.1s;"><use href="#h-light"/></svg>
+      <svg class="heart p" viewBox="0 0 100 100" aria-hidden="true" style="--x:96.9; --y:36.3; --w:10.0; --hr:2.0deg; --fd:7.7s; --fl:-3.2s;"><use href="#h-light"/></svg>
+      <svg class="heart p" viewBox="0 0 100 100" aria-hidden="true" style="--x:77.8; --y:21.5; --w:8.0; --hr:11.6deg; --fd:8.2s; --fl:-0.5s;"><use href="#h-light"/></svg>
+      <svg class="heart p" viewBox="0 0 100 100" aria-hidden="true" style="--x:56.3; --y:46.8; --w:12.0; --hr:16.0deg; --fd:7.8s; --fl:-4.3s;"><use href="#h-mid"/></svg>
+      <svg class="heart p" viewBox="0 0 100 100" aria-hidden="true" style="--x:91.8; --y:57.7; --w:6.0; --hr:4.0deg; --fd:9.1s; --fl:-5.5s;"><use href="#h-light"/></svg>
+      <svg class="heart p" viewBox="0 0 100 100" aria-hidden="true" style="--x:99.4; --y:-3.9; --w:6.0; --hr:17.1deg; --fd:9.5s; --fl:-5.4s;"><use href="#h-dark"/></svg>
     </div>
     <!-- ========== EDIT SONG TITLE HERE ========== -->
     <h1 class="song-title" id="title">Maybe?</h1>
