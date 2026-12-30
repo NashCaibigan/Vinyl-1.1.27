@@ -162,6 +162,9 @@
   .l-title { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-size: 28px; letter-spacing: .06em; }
   .l-sub   { font-family: 'Instrument Sans', system-ui, sans-serif; font-weight: 500; font-size: 13px; letter-spacing: .03em; }
 
+  .l-sub { transition: opacity .15s; }
+  .l-sub.swap { opacity: 0; }
+
   /* ---- Tonearm ---- */
   .arm-svg {
     position: absolute; inset: 0;
@@ -226,9 +229,11 @@
     opacity: .7;
     text-align: center;
     max-width: 90vw;
+    transition: opacity .15s;
   }
+  .song-artist.swap { opacity: 0; }
 
-  .reset {
+  .reset, .shuffle {
     position: fixed;
     top: calc(env(safe-area-inset-top, 0px) + 14px);
     left: calc(env(safe-area-inset-left, 0px) + 14px);
@@ -242,10 +247,20 @@
     transition: background .2s, border-color .2s, transform .15s;
     -webkit-tap-highlight-color: transparent;
   }
-  .reset:hover { background: rgba(207,224,247,.14); border-color: rgba(207,224,247,.6); }
-  .reset:active { transform: scale(.93); }
-  .reset:focus-visible { outline: 2px solid var(--ui); outline-offset: 4px; }
-  .reset svg { width: 22px; height: 22px; fill: var(--ui); }
+  .reset:hover, .shuffle:hover { background: rgba(207,224,247,.14); border-color: rgba(207,224,247,.6); }
+  .reset:active, .shuffle:active { transform: scale(.93); }
+  .reset:focus-visible, .shuffle:focus-visible { outline: 2px solid var(--ui); outline-offset: 4px; }
+  .reset svg, .shuffle svg { width: 22px; height: 22px; fill: var(--ui); }
+  .shuffle { left: auto; right: calc(env(safe-area-inset-right, 0px) + 14px); }
+  .shuffle[hidden] { display: none; }
+  /* small number on the button: which song is playing (1 or 2) */
+  .shuffle .num {
+    position: absolute; right: -3px; bottom: -3px;
+    min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px;
+    background: var(--ui); color: #061342;
+    font: 700 11px/18px 'Instrument Sans', system-ui, sans-serif; text-align: center;
+    pointer-events: none;
+  }
 
   .transport {
     display: flex;
@@ -417,6 +432,13 @@
   </svg>
 </button>
 
+<button class="shuffle" id="shuffle" type="button" aria-label="Switch song (now song 1)" title="Switch song">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/>
+  </svg>
+  <span class="num" aria-hidden="true">1</span>
+</button>
+
 <main>
   <div class="stage">
 
@@ -485,8 +507,8 @@
             <text class="l-ink l-title" text-anchor="middle">
               <textPath href="#arcTop" startOffset="50%">01.02.27</textPath>
             </text>
-            <text class="l-ink l-sub" text-anchor="middle">
-              <textPath href="#arcBot" startOffset="50%">A song I dedicate to you.</textPath>
+            <text class="l-ink l-sub" id="label-sub" text-anchor="middle">
+              <textPath id="label-sub-path" href="#arcBot" startOffset="50%">A song I dedicate to you.</textPath>
             </text>
             <circle class="l-ring" cx="100" cy="100" r="12"/>
             <circle class="l-hole" cx="100" cy="100" r="4.5"/>
@@ -593,9 +615,8 @@
     <!-- ========== EDIT SONG TITLE HERE ========== -->
     <h1 class="song-title" id="title">Maybe?</h1>
     <!-- ========================================== -->
-    <!-- ========== EDIT CREATOR NAME HERE ========== -->
-    <p class="song-artist">'RADi' | Cover by Nash Caibigan</p>
-    <!-- ============================================ -->
+    <!-- The credit line changes with the song: edit the "credits" list in the script (search for EDIT YOUR SONGS HERE). -->
+    <p class="song-artist" id="artist">'RADi'</p>
     <div class="transport">
     <button class="skip" id="prev" type="button" aria-label="Previous">
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -623,10 +644,9 @@
   </div>
 </main>
 
-<!-- ========== EDIT AUDIO FILE NAME HERE ==========
-     Put your MP3 in the same folder as this file and match the name below.
-     Add the word "loop" inside the tag if you want it to repeat. -->
-<audio id="audio" src="song.mp3" preload="auto"></audio>
+<!-- The songs are listed in the script below (search for "EDIT YOUR SONGS HERE").
+     Add the word "loop" inside this tag if you want a song to repeat. -->
+<audio id="audio" preload="auto"></audio>
 
 <script>
 (function () {
@@ -640,6 +660,10 @@
   var status  = document.getElementById('status');
   var titleEl = document.getElementById('title');
   var resetBtn = document.getElementById('reset');
+  var shuffleBtn = document.getElementById('shuffle');
+  var artistEl = document.getElementById('artist');
+  var labelSub = document.getElementById('label-sub');
+  var labelPath = document.getElementById('label-sub-path');
 
   // ========== EDIT TITLES HERE ==========
   // The first one shows at the start. Next moves forward in this list,
@@ -649,6 +673,28 @@
     'Maybe its you'
   ];
   // ======================================
+
+  // ========== EDIT YOUR SONGS HERE ==========
+  // The button at the top right switches between these songs, back and forth.
+  // Put both MP3 files in the same folder as this page.
+  var songs = [
+    'song.mp3',
+    'song2.mp3'
+  ];
+  // The line under the title for each song (same order as the songs above).
+  var credits = [
+    "'RADi'",
+    "'RADi' | Cover by Nash Caibigan"
+  ];
+  // The curved text at the bottom of the record label for each song (long lines shrink to fit the curve).
+  var labels = [
+    'A song I dedicate to you.',
+    "Ang aking munting harana para sa'yo."
+  ];
+  // ==========================================
+
+  var songIndex = 0;
+  audio.src = songs[0];
 
   var titleIndex = 0;
 
@@ -716,14 +762,13 @@
     var playing = !audio.paused;
     btn.classList.toggle('playing', playing);
     btn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    if (audio.error) { status.textContent = 'Audio not found'; btn.disabled = true; return; }
+    btn.disabled = false;
     if (playing) status.textContent = 'Playing';
     else status.textContent = (audio.currentTime > 0 && !audio.ended) ? 'Paused' : 'Tap to play';
   }
 
-  function showMissing() {
-    status.textContent = 'Audio not found';
-    btn.disabled = true;
-  }
+  function showMissing() { setState(); }
 
   function tryPlay() {
     var p = audio.play();
@@ -750,6 +795,30 @@
     }, 150);
   }
 
+  function setCredit(text, animate) {
+    if (!animate) { artistEl.textContent = text; return; }
+    artistEl.classList.add('swap');
+    setTimeout(function () {
+      artistEl.textContent = text;
+      artistEl.classList.remove('swap');
+    }, 150);
+  }
+
+  function fitLabel() {                         // normal size if it fits, otherwise a little smaller
+    labelSub.style.fontSize = '';
+    var room = document.getElementById('arcBot').getTotalLength() * 0.86, len = labelPath.getComputedTextLength();
+    if (len > room) labelSub.style.fontSize = (13 * room / len).toFixed(2) + 'px';
+  }
+  function setLabel(text, animate) {
+    if (!animate) { labelPath.textContent = text; fitLabel(); return; }
+    labelSub.classList.add('swap');
+    setTimeout(function () {
+      labelPath.textContent = text; fitLabel();
+      labelSub.classList.remove('swap');
+    }, 150);
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitLabel);   // re-fit once the real font has loaded
+
   record.addEventListener('click', toggle);
   btn.addEventListener('click', toggle);
 
@@ -758,6 +827,28 @@
     try { audio.currentTime = 0; } catch (e) {}
     setState();
   });
+  // Switch song: alternates between the songs in the list (song 1, song 2, song 1, ...)
+  function showSongNumber() {
+    var n = songIndex + 1;
+    shuffleBtn.querySelector('.num').textContent = n;
+    shuffleBtn.setAttribute('aria-label', 'Switch song (now song ' + n + ')');
+  }
+  shuffleBtn.addEventListener('click', function () {
+    var wasPlaying = isPlaying();
+    if (wasPlaying) { audio.pause(); onStop(); }          // lift the needle, slow the record
+    songIndex = (songIndex + 1) % songs.length;
+    audio.src = songs[songIndex];
+    showSongNumber();
+    setCredit(credits[songIndex] || '', true);
+    setLabel(labels[songIndex] || '', true);
+    if (wasPlaying) tryPlay();                            // keep playing, from the start of the other song
+    setState();
+  });
+  if (songs.length < 2) shuffleBtn.hidden = true;
+  showSongNumber();
+  setCredit(credits[0] || '', false);
+  setLabel(labels[0] || '', false);
+
   prevBtn.addEventListener('click', function () { setTitle(titleIndex - 1, true); });
   nextBtn.addEventListener('click', function () { setTitle(titleIndex + 1, true); });
 
@@ -818,7 +909,7 @@
     html.editing, html.editing body { user-select: none; -webkit-user-select: none; }
     html.editing body, html.editing main, html.editing .stage, html.editing .controls, html.editing .record { pointer-events: none; }
     html.editing .photo, html.editing .heart { pointer-events: auto; cursor: grab; touch-action: none; -webkit-user-drag: none; }
-    html.editing .play, html.editing .skip, html.editing .reset { pointer-events: auto; }
+    html.editing .play, html.editing .skip, html.editing .reset, html.editing .shuffle { pointer-events: auto; }
     html.editing .heart { animation: none; }
     @media (min-aspect-ratio: 4/3) { html.editing .heart.l { display: block; } }
 
@@ -905,7 +996,7 @@
     <div class="row hide-min">
       <button id="ed-copy" class="grow">Copy layout</button>
       <button id="ed-exit">Exit</button>
-    </div>    </div>`;
+    </div>`;
   document.body.appendChild(bar);
 
   const dotsBox = bar.querySelector('#ed-dots');
