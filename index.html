@@ -38,13 +38,22 @@
     place-items: center;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     overflow: hidden;
+    overscroll-behavior: none;
   }
 
+  /* The whole player lives in a fixed box exactly the size of the screen and clips anything that sticks out
+     (like the swinging tonearm). That way the page can never become wider than the screen, so phones
+     don't zoom out or slide sideways when the arm moves. */
   main {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: clamp(8px, 2vh, 18px);
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   }
 
   .stage { position: relative; width: var(--s); height: var(--s); }
