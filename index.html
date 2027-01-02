@@ -219,11 +219,17 @@
     font-family: 'Instrument Serif', Georgia, serif;
     font-style: italic;
     font-weight: 400;
-    font-size: clamp(26px, 5vh, 36px);
+    --title-size: clamp(26px, 5vh, 36px);
+    font-size: var(--title-size);
     line-height: 1.1;
+    /* the box keeps the same height even when a long title is shrunk, so nothing on the page moves */
+    height: calc(var(--title-size) * 1.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
     color: var(--label-ink);
     text-align: center;
-    max-width: 90vw;
+    white-space: nowrap;
     transition: opacity .15s;
   }
   .song-title.swap { opacity: 0; }
@@ -328,7 +334,7 @@
       left: calc(50vw + clamp(-47vw, var(--lx) * 1vh, 47vw) - var(--lw) * 0.5vh);
       top: calc(50vh + var(--ly) * 1vh - var(--lw) * 0.5vh);
     }
-    .song-title  { font-size: clamp(30px, 5.2vh, 46px); }
+    .song-title  { --title-size: clamp(30px, 5.2vh, 46px); }
     .song-artist { font-size: clamp(14px, 2.2vh, 18px); }
   }
 
@@ -341,7 +347,7 @@
   @media (min-aspect-ratio: 4/3) and (max-height: 560px) {
     :root { --ctrl: 170px; }
     .controls { gap: 6px; }
-    .song-title  { font-size: clamp(22px, 5.4vh, 30px); }
+    .song-title  { --title-size: clamp(22px, 5.4vh, 30px); }
     .song-artist { font-size: 13px; margin-top: -6px; }
     .play { width: 52px; height: 52px; }
     .play svg { width: 22px; height: 22px; }
@@ -679,7 +685,9 @@
   // Previous moves back. Add more lines (separated by commas) for more steps.
   var titles = [
     'Maybe?',
-    'Maybe its you'
+    "Maybe it's You",
+    'Khaye Esturas',
+    'The one that I have been looking for.'
   ];
   // ======================================
 
@@ -789,20 +797,30 @@
     else audio.pause();
   }
 
+  function fitTitle() {                         // normal size if it fits on one line, otherwise a bit smaller
+    titleEl.style.fontSize = '';
+    var room = document.querySelector('.controls').clientWidth * 0.92;
+    var natural = titleEl.offsetWidth, base = parseFloat(getComputedStyle(titleEl).fontSize);
+    if (natural > room) titleEl.style.fontSize = Math.max(16, base * room / natural).toFixed(2) + 'px';
+  }
   function setTitle(i, animate) {
     titleIndex = Math.max(0, Math.min(titles.length - 1, i));
     prevBtn.disabled = titleIndex === 0;
     nextBtn.disabled = titleIndex === titles.length - 1;
     if (!animate) {
       titleEl.textContent = titles[titleIndex];
+      fitTitle();
       return;
     }
     titleEl.classList.add('swap');
     setTimeout(function () {
       titleEl.textContent = titles[titleIndex];
+      fitTitle();
       titleEl.classList.remove('swap');
     }, 150);
   }
+  addEventListener('resize', fitTitle);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitle);
 
   function setCredit(text, animate) {
     if (!animate) { artistEl.textContent = text; return; }
